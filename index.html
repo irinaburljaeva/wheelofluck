@@ -401,6 +401,17 @@ var LS_DATE='shd_wheel_date',LS_SPINS='shd_wheel_spins',LS_SNUM='shd_wheel_spinn
 var LS_LAST_PRIZE='shd_wheel_last_prize';
 var MAX_SPINS=5;
 
+// ── ЯНДЕКС.МЕТРИКА: номер счётчика walk-walk.ru (0 = цели не отправляются) ──────
+// Цели: wheel_spin_1..5, prize_<приз>, click_<метка кнопки>, menu_download,
+// training_play, exit_popup, final_screen
+var YM_COUNTER=0;
+function goal(name){try{if(YM_COUNTER&&window.ym) window.ym(YM_COUNTER,'reachGoal',name);}catch(e){}}
+function prizeKey(s){
+  return s.isDiscount?'discount':s.isMenuPdf?'menu':s.isTraining?'training':s.isJackpot?'jackpot':
+    s.isAdvent?'advent':s.is1Month?'1month':s.isForeverVip?'forever_vip':s.isForever?'forever':'retry';
+}
+var _modalSrc=''; // '' — свежий выигрыш; 'return' / 'exit' / 'final' — приз открыт повторно
+
 // ── ГЛАВНЫЙ ПРИЗ: отдельный контроль ─────────────────────────────────────────
 // JACKPOT_CHANCE — шанс на одно вращение (0.0005 = 0,05%).
 // Выпадает максимум один раз на устройство за всю акцию (не каждый день).
@@ -511,7 +522,7 @@ var SEG=[
   {label:['Бесплатный','абонемент'],emoji:'🏆',icon:'prize.PNG',prize:'🏆 Бесплатный абонемент на месяц!',
    desc:'Невероятно! Главный новогодний приз — месяц полного доступа в клуб Шагай Дома бесплатно. Нажми кнопку ниже, чтобы оформить доступ.',
    w:0,isJackpot:true}, // шанс задаётся отдельно: JACKPOT_CHANCE ниже
-  {label:['Адвент','2027'],emoji:'🎄',icon:'B92AADEB-FBD0-475F-BD9D-BC78654527B1.png',prize:'Бесплатное участие в интенсиве «Адвент 2027»!',
+  {label:['Адвент','2027'],emoji:'🎄',icon:'copy_4697E782-AE4B-4AC8-BD37-906FBA79AF73.png',prize:'Бесплатное участие в интенсиве «Адвент 2027»!',
    desc:'Ты выиграла бесплатное участие в новогоднем интенсиве «Адвент 2027»! Нажми кнопку ниже, чтобы забрать доступ.',
    w:100,isAdvent:true}, // 10%
   {label:['Месяц','за 990 ₽'],emoji:'🕵️',icon:'secret1.PNG',prize:'Секретный тариф — месяц за 990 ₽!',
@@ -609,7 +620,7 @@ function initUI(){
   } else {
     if(spinNum===0) document.getElementById('cbtn').classList.add('pulse');
     var lp=loadLastPrize();
-    if(lp!==null) setTimeout(function(){showModal(lp,true);},400);
+    if(lp!==null) setTimeout(function(){showModal(lp,true,'return');},400);
     else{
       setTimeout(teaserWobble,700);
       // Вчерашний приз ещё действует → баннер над колесом
@@ -617,7 +628,7 @@ function initUI(){
       if(pp!==null&&SEG[pp]&&!SEG[pp].isRetry&&!SEG[pp].isJackpot){
         var s=SEG[pp],b=document.createElement('div');b.className='prev-prize';
         b.innerHTML='<span class="pp-ico">'+s.emoji+'</span><div><div class="pp-lbl">👋 С возвращением!</div><div class="pp-name">Твой вчерашний приз ещё действует: '+s.prize+'</div></div><span class="pp-arrow">›</span>';
-        b.onclick=function(){b.remove();showModal(pp,true);};
+        b.onclick=function(){b.remove();showModal(pp,true,'return');};
         var main=document.querySelector('main');
         main.insertBefore(b,document.querySelector('.jbanner'));
       }
@@ -724,6 +735,10 @@ function suppressExitFor(ms){
 }
 function openPurchaseUrl(url,label){
   suppressExitFor(4000);
+  // Если приз открыт повторно (возврат / exit-попап / финальный экран) — дописываем источник:
+  // wheel_forever_return, wheel_1month_exit, wheel_forever_vip_final и т.д.
+  if(_modalSrc&&document.getElementById('overlay').classList.contains('show')) label=label+'_'+_modalSrc;
+  goal('click_'+label);
   window.open(withUtm(url,label),'_blank');
 }
 function enableExitIntent(){exitEnabled=true;}
@@ -740,7 +755,7 @@ document.addEventListener('mouseleave',function(e){
   });
 })();
 function showExitPopup(){
-  exitShown=true;
+  exitShown=true;goal('exit_popup');
   // Если сегодня выигран конкретный приз (не скидка) — напоминаем о нём вместо LUCKY
   var lp=loadLastPrize();
   document.getElementById('exitTimerWrap').style.display='none';
@@ -752,7 +767,7 @@ function showExitPopup(){
     document.querySelector('.exit-promo').style.display='none';
     var cta=document.getElementById('exitCta');
     cta.innerHTML='🎁 Забрать мой приз';
-    cta.onclick=function(){closeExitPopup();showModal(lp,true);};
+    cta.onclick=function(){closeExitPopup();showModal(lp,true,'exit');};
   } else {
     document.getElementById('exitTimerWrap').style.display='block';
     setTimeout(function(){startPrizeTimer(secsLeft(getDeadline('lucky',48*60*60)),'exitTimerDigits');},30);
@@ -815,6 +830,7 @@ function spin(){
   document.body.classList.add('spinning');
   initAudio();vibrate(30);
   var ti=pickIdx();
+  goal('wheel_spin_'+(spinNum+1));
   var targetRot=((-ti*ARC)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);
   // «Почти джекпот»: если выигрышный сектор — сосед джекпота, в половине случаев
   // останавливаемся у самой границы с ним (честно: результат не меняется)
@@ -858,6 +874,7 @@ function spin(){
       }
     };
     // Вспышка победного сектора → пауза-предвкушение → результат
+    goal('prize_'+prizeKey(SEG[ti]));
     flashWinner(ti,function(){
       if(spinNum===2&&!SEG[ti].isRetry) showAdVideo(afterSpin);
       else afterSpin();
@@ -930,7 +947,7 @@ function showPrizeVideo(){
   var ico=document.createElement('div');ico.style.fontSize='42px';ico.textContent='🎽';
   var tt=document.createElement('div');tt.style.cssText='font-size:16px;color:#fff;font-weight:800;text-align:center;line-height:1.5';tt.innerHTML='Твоя бесплатная<br>тренировка готова!';
   var ht=document.createElement('div');ht.style.cssText='font-size:13px;color:rgba(255,255,255,.45);text-align:center;font-weight:700';ht.textContent='Нажми, чтобы открыть видео';
-  var btn=document.createElement('button');btn.style.cssText='background:linear-gradient(135deg,#E8192C,#FF5C35);color:#fff;border:none;border-radius:14px;padding:15px 30px;font-family:Nunito,sans-serif;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 6px 20px rgba(232,25,44,.4)';btn.textContent='▶️ Смотреть тренировку';btn.onclick=function(){window.open(PRIZE_VIDEO_DIRECT,'_blank');};
+  var btn=document.createElement('button');btn.style.cssText='background:linear-gradient(135deg,#E8192C,#FF5C35);color:#fff;border:none;border-radius:14px;padding:15px 30px;font-family:Nunito,sans-serif;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 6px 20px rgba(232,25,44,.4)';btn.textContent='▶️ Смотреть тренировку';btn.onclick=function(){goal('training_play');window.open(PRIZE_VIDEO_DIRECT,'_blank');};
   fb.appendChild(ico);fb.appendChild(tt);fb.appendChild(ht);fb.appendChild(btn);fw.appendChild(fb);
   frame.src=PRIZE_VIDEO_URL;
   frame.onload=function(){try{if(frame.contentDocument&&frame.contentDocument.body&&frame.contentDocument.body.innerHTML.trim()==='') return;}catch(e){} fb.style.display='none';frame.classList.add('loaded');};
@@ -998,7 +1015,8 @@ function addForeverTeaser(parent,label){
 }
 
 // ── MODAL ─────────────────────────────────────────────────────────────────────
-function showModal(idx,isReturn){
+function showModal(idx,isReturn,src){
+  _modalSrc=isReturn?(src||'return'):'';
   clearInterval(prizeTimerInterval);
   var s=SEG[idx],fin=spinsLeft===0;
   if(!s.isRetry) saveLastPrize(idx);
@@ -1039,6 +1057,7 @@ function showModal(idx,isReturn){
     var pdl=document.createElement('div');pdl.id='pdfLoading';pdl.className='pdf-loading';pdl.textContent='⏳ Идёт скачивание PDF...';acts.appendChild(pdl);
     var pdfBtn=document.createElement('button');pdfBtn.className='btn-take';pdfBtn.innerHTML='📥 Скачать рецепты PDF бесплатно!';
     pdfBtn.onclick=function(){
+      goal('menu_download');
       suppressExitFor(4000);
       pdfBtn.disabled=true;pdfBtn.innerHTML='⏳ Скачивается...';pdl.classList.add('show');
       var a=document.createElement('a');a.href='menu.pdf';a.download='Меню на неделю.pdf';document.body.appendChild(a);a.click();document.body.removeChild(a);
@@ -1122,7 +1141,7 @@ function showModal(idx,isReturn){
   if(s.isJackpot||fin) confetti();
 }
 
-function closeModal(){clearInterval(prizeTimerInterval);var ov=document.getElementById('overlay');ov.classList.remove('show');ov.style.zIndex='';}
+function closeModal(){_modalSrc='';clearInterval(prizeTimerInterval);var ov=document.getElementById('overlay');ov.classList.remove('show');ov.style.zIndex='';}
 
 function copyCode(){
   navigator.clipboard.writeText(lastCode).catch(function(){});
@@ -1166,6 +1185,7 @@ function addReviews(parent){
 }
 var finalTimerInterval=null;
 function showFinalScreen(){
+  goal('final_screen');
   document.getElementById('finalScreen').classList.add('show');
   document.body.style.overflow='hidden';
   startFinalTimer(secsLeft(getDeadline('lucky',48*60*60)));
@@ -1178,7 +1198,7 @@ function showFinalScreen(){
     fw.style.display='flex';
     fw.onclick=function(){
       document.getElementById('overlay').style.zIndex='350';
-      showModal(lp,true);
+      showModal(lp,true,'final');
     };
   }
   confetti();winSound(true);vibrate([100,50,100]);
