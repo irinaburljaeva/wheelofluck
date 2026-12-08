@@ -511,7 +511,7 @@ var SEG=[
   {label:['Бесплатный','абонемент'],emoji:'🏆',icon:'prize.PNG',prize:'🏆 Бесплатный абонемент на месяц!',
    desc:'Невероятно! Главный новогодний приз — месяц полного доступа в клуб Шагай Дома бесплатно. Нажми кнопку ниже, чтобы оформить доступ.',
    w:0,isJackpot:true}, // шанс задаётся отдельно: JACKPOT_CHANCE ниже
-  {label:['Адвент','2027'],emoji:'🎄',icon:'promo.PNG',prize:'Бесплатное участие в интенсиве «Адвент 2027»!',
+  {label:['Адвент','2027'],emoji:'🎄',icon:'B92AADEB-FBD0-475F-BD9D-BC78654527B1.png',prize:'Бесплатное участие в интенсиве «Адвент 2027»!',
    desc:'Ты выиграла бесплатное участие в новогоднем интенсиве «Адвент 2027»! Нажми кнопку ниже, чтобы забрать доступ.',
    w:100,isAdvent:true}, // 10%
   {label:['Месяц','за 990 ₽'],emoji:'🕵️',icon:'secret1.PNG',prize:'Секретный тариф — месяц за 990 ₽!',
@@ -1041,7 +1041,7 @@ function showModal(idx,isReturn){
     pdfBtn.onclick=function(){
       suppressExitFor(4000);
       pdfBtn.disabled=true;pdfBtn.innerHTML='⏳ Скачивается...';pdl.classList.add('show');
-      var a=document.createElement('a');a.href='menu.pdf';a.download='menu.pdf';document.body.appendChild(a);a.click();document.body.removeChild(a);
+      var a=document.createElement('a');a.href='menu.pdf';a.download='Меню на неделю.pdf';document.body.appendChild(a);a.click();document.body.removeChild(a);
       setTimeout(function(){pdfBtn.disabled=false;pdfBtn.innerHTML='📥 Скачать рецепты PDF ещё раз';pdl.classList.remove('show');pdl.textContent='✅ Файл скачан! Проверь папку «Загрузки»';pdl.style.display='block';pdl.style.color='#22aa55';pdl.style.background='#F0FFF4';},2000);
     };
     acts.appendChild(pdfBtn);
