@@ -452,17 +452,20 @@ function getUtms(){
   return null;
 }
 // Собирает финальный URL: унаследованные метки соцсети/рекламы + метка кнопки колеса в utm_term
-function withUtm(url,label){
+function withUtm(url,label,when){
   var u=getUtms()||{};
   var params=[];
   params.push('utm_source='+encodeURIComponent(u.utm_source||'wheel'));
   if(u.utm_medium) params.push('utm_medium='+encodeURIComponent(u.utm_medium));
   else params.push('utm_medium=wheel');
   Object.keys(u).forEach(function(k){
-    if(k==='_ts'||k==='utm_source'||k==='utm_medium'||k==='utm_term') return;
+    if(k==='_ts'||k==='utm_source'||k==='utm_medium'||k==='utm_term'||k==='utm_group') return;
     params.push(k+'='+encodeURIComponent(u[k]));
   });
   params.push('utm_term='+encodeURIComponent(label||'wheel'));
+  // utm_group = номер группы Сенлера (если пришёл) + момент использования приза:
+  // 061226_now / 061226_exit … или просто now / exit, если группы во входящей ссылке нет
+  params.push('utm_group='+encodeURIComponent((u.utm_group?u.utm_group+'_':'')+(when||'now')));
   return url+(url.indexOf('?')>-1?'&':'?')+params.join('&');
 }
 captureUtms();
@@ -743,11 +746,12 @@ function suppressExitFor(ms){
 }
 function openPurchaseUrl(url,label){
   suppressExitFor(4000);
-  // Если приз открыт повторно (возврат / exit-попап / финальный экран) — дописываем источник:
-  // wheel_forever_return, wheel_1month_exit, wheel_forever_vip_final и т.д.
-  if(_modalSrc&&document.getElementById('overlay').classList.contains('show')) label=label+'_'+_modalSrc;
+  // Когда воспользовался призом — дописывается в конец utm_group:
+  // now — сразу после выигрыша / по обычной кнопке; return — вернулся позже;
+  // exit — из попапа при уходе; final — с финального экрана.
+  var when=(_modalSrc&&document.getElementById('overlay').classList.contains('show'))?_modalSrc:'now';
   goal('click_'+label);
-  window.open(withUtm(url,label),'_blank');
+  window.open(withUtm(url,label,when),'_blank');
 }
 function enableExitIntent(){exitEnabled=true;}
 document.addEventListener('visibilitychange',function(){
